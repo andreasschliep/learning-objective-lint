@@ -53,7 +53,7 @@ function checkDualLevelVerb(lo, tokens, verbs, claimed) {
   const lower = [...levels].filter(l => l !== claimed).join(', ');
   return {
     status: 'warn',
-    message: `"${lead}" is also a ${lower} verb; ${claimed} only holds if the task requires it`,
+    message: `"${lead}" is also ${/^[AEIOU]/.test(lower) ? 'an' : 'a'} ${lower} verb; ${claimed} only holds if the task requires it`,
     evidence: `add "given" (the material participants work on) or check whether the task is really ${lower}`
   };
 }
