@@ -24,7 +24,7 @@ test('lint: example has findings → exit 1; --fail-on never → exit 0', () => 
   const res = run(['lint', objectives]);
   assert.equal(res.status, 1);
   assert.match(res.stdout, /Fail: \*\*6\*\*/);
-  assert.match(res.stderr, /12 objectives — 5 pass, 1 warn, 6 fail/);
+  assert.match(res.stderr, /12 objectives — 4 pass, 2 warn, 6 fail/);
   assert.equal(run(['lint', objectives, '--fail-on', 'never']).status, 0);
 });
 

@@ -37,6 +37,27 @@ const levelHint = `one of ${BLOOM_LEVELS.join(', ')}`;
  *
  * @returns {{ metadata: object, objectives: Array<{id, level, text, moduleId, moduleTitle}> }}
  */
+/**
+ * Deliberate exceptions: lint_ignore: [{ rule, reason }]. A waiver needs a reason that a
+ * reviewer can check; a waiver without one is reported as a problem.
+ */
+function parseLintIgnore(raw, id, problems) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) {
+    problems.push(`${id}: "lint_ignore" must be a list of { rule, reason }`);
+    return [];
+  }
+  const out = [];
+  for (const w of raw) {
+    if (!w || typeof w.rule !== 'string' || typeof w.reason !== 'string' || !w.reason.trim()) {
+      problems.push(`${id}: every lint_ignore entry needs "rule" and a non-empty "reason"`);
+      continue;
+    }
+    out.push({ rule: w.rule, reason: w.reason.trim() });
+  }
+  return out;
+}
+
 function parseObjectives(doc, source = 'objectives') {
   const problems = [];
   if (!doc || typeof doc !== 'object' || !Array.isArray(doc.modules)) {
@@ -71,7 +92,12 @@ function parseObjectives(doc, source = 'objectives') {
         level,
         text: typeof lo.text === 'string' ? lo.text : '',
         moduleId: modId,
-        moduleTitle: (mod && mod.title) || ''
+        moduleTitle: (mod && mod.title) || '',
+        // Optional task description: what participants do, on what, judged against what.
+        task: typeof lo.task === 'string' ? lo.task : undefined,
+        given: typeof lo.given === 'string' ? lo.given : undefined,
+        criteria: Array.isArray(lo.criteria) || typeof lo.criteria === 'string' ? lo.criteria : undefined,
+        lintIgnore: parseLintIgnore(lo.lint_ignore, id, problems)
       });
     });
   });

@@ -14,7 +14,7 @@ test('objectives: flattens modules and normalises levels', () => {
     ]
   });
   assert.equal(doc.objectives.length, 2);
-  assert.deepEqual(doc.objectives[0], { id: '1.1', level: 'Apply', text: 'Implement a test.', moduleId: 'M1', moduleTitle: 'One' });
+  assert.deepEqual(doc.objectives[0], { id: '1.1', level: 'Apply', text: 'Implement a test.', moduleId: 'M1', moduleTitle: 'One', task: undefined, given: undefined, criteria: undefined, lintIgnore: [] });
   assert.equal(doc.objectives[1].level, 'Analyse');
 });
 
@@ -63,4 +63,22 @@ test('agenda: trims descriptions and keeps minutes', () => {
   const doc = parseAgenda({ activities: [{ id: 'A1', minutes: 5, description: 'Pairs write a test.\n', objectives: [] }] });
   assert.equal(doc.activities[0].description, 'Pairs write a test.');
   assert.equal(doc.activities[0].minutes, 5);
+});
+
+test('objectives: lint_ignore without a reason is rejected', () => {
+  assert.throws(() => parseObjectives({
+    modules: [{ id: 'M1', objectives: [{ id: 'A', level: 'Apply', text: 'Implement a test.', lint_ignore: [{ rule: 'granularity' }] }] }]
+  }), err => err.problems.some(p => p.includes('non-empty "reason"')));
+});
+
+test('objectives: task fields and waivers are passed through', () => {
+  const doc = parseObjectives({
+    modules: [{ id: 'M1', objectives: [{ id: 'A', level: 'Evaluate', text: 'Judge a suite.', task: 'Rate it', given: 'A suite', criteria: ['speed'],
+      lint_ignore: [{ rule: 'granularity', reason: 'short on purpose' }] }] }]
+  });
+  const lo = doc.objectives[0];
+  assert.equal(lo.task, 'Rate it');
+  assert.equal(lo.given, 'A suite');
+  assert.deepEqual(lo.criteria, ['speed']);
+  assert.deepEqual(lo.lintIgnore, [{ rule: 'granularity', reason: 'short on purpose' }]);
 });

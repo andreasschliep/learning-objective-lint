@@ -72,8 +72,8 @@ test('mismatch: claims Apply, verb "Implement" → pass', () => {
   expectStatus(verbLevelMismatch, { level: 'Apply', text: 'Implement a parameterised unit test for a date parser.' }, 'pass');
 });
 
-test('mismatch: claims Analyse, "Recognise ... and propose" → pass (highest verb matches)', () => {
-  expectStatus(verbLevelMismatch, { level: 'Analyse', text: 'Recognise common unit-testing anti-patterns and propose corrective measures.' }, 'pass');
+test('mismatch: claims Create, "Recognise ... and propose" → pass (highest verb matches; propose is Create)', () => {
+  expectStatus(verbLevelMismatch, { level: 'Create', text: 'Recognise common unit-testing anti-patterns and propose corrective measures.' }, 'pass');
 });
 
 test('mismatch: unknown verb → pass (left to other rules)', () => {
@@ -89,7 +89,32 @@ test('mismatch: no level given → pass', () => {
 });
 
 test('mismatch: American spelling "Analyze" is accepted', () => {
-  expectStatus(verbLevelMismatch, { level: 'Analyze', text: 'Compare two strategies for isolating a test from the database.' }, 'pass');
+  expectStatus(verbLevelMismatch, { level: 'Analyze', text: 'Differentiate relevant from irrelevant lines in the log of a failing test run.' }, 'pass');
+});
+
+// Anderson & Krathwohl: comparing (2.6) and classifying (2.3) are Understand.
+test('mismatch: "Compare ..." claimed as Analyse → fail (comparing is Understand)', () => {
+  expectStatus(verbLevelMismatch, { level: 'Analyse', text: 'Compare two strategies for isolating a test from the database.' }, 'fail');
+});
+
+test('mismatch: "Compare ..." claimed as Understand → pass', () => {
+  expectStatus(verbLevelMismatch, { level: 'Understand', text: 'Compare two strategies for isolating a test from the database.' }, 'pass');
+});
+
+test('mismatch: dual-level verb "Distinguish" at Analyse without "given" → warn', () => {
+  expectStatus(verbLevelMismatch, { level: 'Analyse', text: 'Distinguish unit tests, integration tests and end-to-end tests in a test suite.' }, 'warn');
+});
+
+test('mismatch: dual-level verb "Distinguish" at Analyse with "given" → pass', () => {
+  expectStatus(verbLevelMismatch, {
+    level: 'Analyse',
+    text: 'Distinguish the failures caused by test order from real defects in a flaky build.',
+    given: 'Logs of twenty failed CI runs, unsorted'
+  }, 'pass');
+});
+
+test('mismatch: dual-level verb "Distinguish" at Understand → pass', () => {
+  expectStatus(verbLevelMismatch, { level: 'Understand', text: 'Distinguish unit tests, integration tests and end-to-end tests.' }, 'pass');
 });
 
 // ---------- trainer-centred ----------
@@ -167,10 +192,10 @@ test('activity: "Facilitate ..." → pass', () => {
 });
 
 // ---------- aggregate ----------
-test('lintObjective: runs all eight rules and reports the worst status', () => {
+test('lintObjective: runs all ten rules and reports the worst status', () => {
   const clean = lintObjective({ id: 'X', level: 'Apply', text: 'Implement a unit test for a date-parsing function using arrange-act-assert.' });
-  assert.equal(RULES.length, 8);
-  assert.equal(clean.results.length, 8);
+  assert.equal(RULES.length, 10);
+  assert.equal(clean.results.length, 10);
   assert.equal(clean.worstStatus, 'pass');
 
   const warnOnly = lintObjective({ id: 'X', level: 'Understand', text: 'Test doubles and their purpose.' });
@@ -179,4 +204,47 @@ test('lintObjective: runs all eight rules and reports the worst status', () => {
   const failing = lintObjective({ id: 'X', level: 'Apply', text: 'Embrace test-first development.' });
   assert.equal(failing.worstStatus, 'fail');
   assert.deepEqual(failing.results.filter(r => r.status !== 'pass').map(r => r.ruleId).sort(), ['aspirational', 'granularity']);
+});
+
+// ---------- knowledge-claim ----------
+const knowledgeClaim = require('../src/rules/knowledgeClaim');
+const levelWithoutTask = require('../src/rules/levelWithoutTask');
+
+test('knowledge-claim: "Explain why ..." with a full claim → warn', () => {
+  expectStatus(knowledgeClaim, { level: 'Understand', text: 'Explain why slow test suites make teams skip running them before a commit.' }, 'warn');
+});
+
+test('knowledge-claim: "Explain the arrange-act-assert pattern" → pass', () => {
+  expectStatus(knowledgeClaim, { level: 'Understand', text: 'Explain the arrange-act-assert pattern with an example of their own.' }, 'pass');
+});
+
+// ---------- level-without-task ----------
+test('level-without-task: no task field → pass (older catalogs are not penalised)', () => {
+  expectStatus(levelWithoutTask, { level: 'Evaluate', text: 'Judge a test suite.' }, 'pass');
+});
+
+test('level-without-task: Evaluate with task but no criteria → warn', () => {
+  expectStatus(levelWithoutTask, { level: 'Evaluate', text: 'Judge the trustworthiness of a test suite.', task: 'Rate a suite', given: 'A test suite of 40 tests' }, 'warn');
+});
+
+test('level-without-task: Analyse with task and given → pass', () => {
+  expectStatus(levelWithoutTask, { level: 'Analyse', text: 'Analyse why a test is flaky.', task: 'Find the cause', given: 'Logs of twenty runs' }, 'pass');
+});
+
+test('level-without-task: Create with task, given and criteria → pass', () => {
+  expectStatus(levelWithoutTask, { level: 'Create', text: 'Design a test strategy.', task: 'Draft it', given: 'A service', criteria: ['fast feedback'] }, 'pass');
+});
+
+// ---------- waivers ----------
+test('lintObjective: a waived finding is shown as waived and not counted', () => {
+  const lo = {
+    id: 'X', level: 'Apply',
+    text: 'Implement a unit test for a date-parsing function that covers leap years, time zones, invalid input, empty strings and the boundaries of every month in the calendar year, including daylight saving changes, two-digit years, locale-specific formats and dates far in the past or the future',
+    lintIgnore: [{ rule: 'granularity', reason: 'The list of cases is the point of this objective' }]
+  };
+  const out = lintObjective(lo);
+  const g = out.results.find(r => r.ruleId === 'granularity');
+  assert.equal(g.status, 'waived');
+  assert.equal(g.originalStatus, 'warn');
+  assert.equal(out.worstStatus, 'pass');
 });

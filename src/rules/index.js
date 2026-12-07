@@ -9,5 +9,7 @@ module.exports = [
   require('./contentCentred'),
   require('./granularity'),
   require('./aspirational'),
-  require('./activityAsOutcome')
+  require('./activityAsOutcome'),
+  require('./knowledgeClaim'),
+  require('./levelWithoutTask')
 ];

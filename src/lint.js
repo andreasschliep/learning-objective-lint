@@ -2,7 +2,7 @@
 
 const RULES = require('./rules');
 
-const SEVERITY = { pass: 0, warn: 1, fail: 2 };
+const SEVERITY = { pass: 0, waived: 0, warn: 1, fail: 2 };
 
 /**
  * Run every rule against one objective.
@@ -10,7 +10,15 @@ const SEVERITY = { pass: 0, warn: 1, fail: 2 };
  * @returns {{lo, results: Array<{ruleId, status, message?, evidence?}>, worstStatus: 'pass'|'warn'|'fail'}}
  */
 function lintObjective(lo) {
-  const results = RULES.map(rule => ({ ruleId: rule.id, ...rule.check(lo) }));
+  const waivers = new Map((lo.lintIgnore || []).map(w => [w.rule, w.reason]));
+  const results = RULES.map(rule => {
+    const r = { ruleId: rule.id, ...rule.check(lo) };
+    // A deliberate exception turns a finding into "waived": still shown, never counted.
+    if (r.status !== 'pass' && waivers.has(rule.id)) {
+      return { ...r, status: 'waived', originalStatus: r.status, waiverReason: waivers.get(rule.id) };
+    }
+    return r;
+  });
   let worstStatus = 'pass';
   for (const r of results) {
     if (SEVERITY[r.status] > SEVERITY[worstStatus]) worstStatus = r.status;
@@ -21,8 +29,11 @@ function lintObjective(lo) {
 /** Lint a flattened list of objectives (see load.parseObjectives). */
 function lintAll(objectives) {
   const reports = objectives.map(lo => lintObjective(lo));
-  const counts = { pass: 0, warn: 0, fail: 0 };
-  for (const r of reports) counts[r.worstStatus]++;
+  const counts = { pass: 0, warn: 0, fail: 0, waived: 0 };
+  for (const r of reports) {
+    counts[r.worstStatus]++;
+    counts.waived += r.results.filter(x => x.status === 'waived').length;
+  }
   return { reports, counts };
 }
 
@@ -51,6 +62,7 @@ function renderLintReport({ reports, counts }, { title = 'objectives', source = 
   lines.push(`- Pass: **${counts.pass}**`);
   lines.push(`- Warn: **${counts.warn}** (a likely smell — review and decide)`);
   lines.push(`- Fail: **${counts.fail}** (a clear anti-pattern — probably needs a rewrite)`);
+  if (counts.waived) lines.push(`- Waived findings: **${counts.waived}** (deliberate exceptions with a reason, not counted)`);
   lines.push('');
   lines.push('## Rules', '');
   for (const rule of RULES) lines.push(`- \`${rule.id}\` — ${rule.description}`);
@@ -64,13 +76,21 @@ function renderLintReport({ reports, counts }, { title = 'objectives', source = 
     lines.push('| Objective | Level | Status | Rule(s) | Evidence |');
     lines.push('|-----------|-------|--------|---------|----------|');
     for (const r of issues) {
-      const fired = r.results.filter(x => x.status !== 'pass');
+      const fired = r.results.filter(x => x.status === 'warn' || x.status === 'fail');
       const rules = fired.map(x => `\`${x.ruleId}\``).join(', ');
       const evidence = fired.map(x => cell(`${x.message}${x.evidence ? ` — ${x.evidence}` : ''}`)).join('<br>');
       lines.push(`| **${cell(r.lo.id)}** ${marker(r.worstStatus)} | ${r.lo.level || '–'} | ${r.worstStatus} | ${rules} | ${evidence}<br>_Text:_ "${cell(r.lo.text)}" |`);
     }
   }
   lines.push('');
+  const waived = reports.flatMap(r => r.results.filter(x => x.status === 'waived').map(x => ({ lo: r.lo, x })));
+  if (waived.length) {
+    lines.push('## Deliberate exceptions', '');
+    lines.push('| Objective | Rule | Would be | Reason |');
+    lines.push('|-----------|------|----------|--------|');
+    for (const { lo, x } of waived) lines.push(`| ${cell(lo.id)} | \`${x.ruleId}\` | ${x.originalStatus} | ${cell(x.waiverReason)} |`);
+    lines.push('');
+  }
   lines.push('## All objectives', '');
   lines.push('| Objective | Level | Status | Text |');
   lines.push('|-----------|-------|--------|------|');
