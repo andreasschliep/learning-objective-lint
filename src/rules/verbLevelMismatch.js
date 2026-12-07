@@ -22,7 +22,7 @@ function check(lo) {
   // No known action verb: leave it to vague-verb and content-centred.
   if (collected.size === 0) return { status: 'pass' };
 
-  if (collected.has(claimed)) return { status: 'pass' };
+  if (collected.has(claimed)) return checkDualLevelVerb(lo, tokens, verbs, claimed);
 
   const top = highestLevel(collected);
   const distance = Math.abs(levelIndex(top) - levelIndex(claimed));
@@ -38,6 +38,23 @@ function check(lo) {
     status: 'warn',
     message: `Claimed level "${claimed}" does not match any detected verb level (highest detected: "${top}")`,
     evidence: `verbs detected at: ${[...collected].join(', ')}`
+  };
+}
+
+/**
+ * A verb listed at two levels (e.g. "distinguish": Understand when sorting into given
+ * categories, Analyse when separating relevant from irrelevant in unstructured material)
+ * only supports the higher level if the objective says what participants work on.
+ */
+function checkDualLevelVerb(lo, tokens, verbs, claimed) {
+  const lead = tokens[0];
+  const levels = levelsForVerb(lead, verbs.byLevel);
+  if (levels.size < 2 || highestLevel(levels) !== claimed || lo.given) return { status: 'pass' };
+  const lower = [...levels].filter(l => l !== claimed).join(', ');
+  return {
+    status: 'warn',
+    message: `"${lead}" is also a ${lower} verb; ${claimed} only holds if the task requires it`,
+    evidence: `add "given" (the material participants work on) or check whether the task is really ${lower}`
   };
 }
 

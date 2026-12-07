@@ -21,7 +21,7 @@ Three commands, from cheap and deterministic to optional and model-based:
 
 | Command | What it does | Needs |
 |---------|--------------|-------|
-| `lint` | Eight rules flag typical anti-patterns in objective wording: vague verbs, compound objectives, verb vs. Bloom-level mismatch, trainer-centred phrasing, topic headings, wrong size, aspirational verbs, activities stated as outcomes. See [docs/rubric.md](docs/rubric.md). | nothing |
+| `lint` | Ten rules flag typical anti-patterns in objective wording: vague verbs, compound objectives, verb vs. Bloom-level mismatch, trainer-centred phrasing, topic headings, wrong size, aspirational verbs, activities stated as outcomes, knowledge claims dressed as objectives, high levels without material or criteria. Deliberate exceptions can be recorded with `lint_ignore`. See [docs/rubric.md](docs/rubric.md). | nothing |
 | `coverage` | Maps objectives to agenda activities. Each activity states the Bloom level participants actually work at. Reports **covered**, **partial** (practised below the target level), **missing** and **over-covered**, plus unknown references, activities without objectives and the Bloom distribution compared with the audience level. | nothing |
 | `review` | Optional second opinion: asks Claude whether each activity description really lets participants reach its objective, with a structured verdict and a suggested change. | `ANTHROPIC_API_KEY` |
 
@@ -85,6 +85,8 @@ modules:
       - id: TF-2.1
         level: Apply               # Remember | Understand | Apply | Analyse | Evaluate | Create
         text: Implement a unit test for a date-parsing function using the arrange-act-assert structure.
+        # optional: task, given, criteria (checked by level-without-task),
+        # lint_ignore: [{ rule: granularity, reason: "..." }]
 ```
 
 Agenda:
@@ -125,7 +127,7 @@ expected at least 70 % — ✓ matches the profile.
 
 ## How this was built
 
-The linter grew out of my own course-design work. I defined the problem, the eight rules and the thresholds; Claude Code drafted much of the implementation and the tests. For this public version, Claude Code extracted the linter from a private codebase, replaced all course data with fictional examples and added the `coverage` and `review` commands.
+The linter grew out of my own course-design work. I defined the problem, the rules and the thresholds; Claude Code drafted much of the implementation and the tests. For this public version, Claude Code extracted the linter from a private codebase, replaced all course data with fictional examples and added the `coverage` and `review` commands.
 
 Three rules I follow when working with AI:
 

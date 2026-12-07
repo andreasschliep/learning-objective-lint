@@ -39,6 +39,7 @@
     "the course covers",
     "the course will"
   ],
+  "_levels_note": "Levels follow Anderson & Krathwohl (2001). Comparing (2.6) and classifying (2.3) are Understand; differentiating relevant from irrelevant parts of unstructured material (4.1) is Analyse. Verbs at two levels (distinguish, develop, convey) take their level from the task: verb-level-mismatch asks for 'given' when such a verb claims the higher level.",
   "byLevel": {
     "Remember": [
       "recall", "list", "name", "define", "identify", "recognise", "recognize",
@@ -46,8 +47,9 @@
     ],
     "Understand": [
       "explain", "describe", "summarise", "summarize", "paraphrase",
-      "classify", "interpret", "illustrate", "exemplify",
-      "highlight", "convey", "outline", "discuss", "report"
+      "classify", "categorise", "categorize", "compare", "contrast",
+      "distinguish", "interpret", "illustrate", "exemplify",
+      "highlight", "convey", "outline", "report"
     ],
     "Apply": [
       "apply", "demonstrate", "execute", "implement", "use", "conduct",
@@ -55,21 +57,21 @@
       "foster", "structure", "initiate", "practice", "practise",
       "operate", "schedule", "compute",
       "develop", "present", "make", "moderate", "provide", "experiment",
-      "collect", "convey"
+      "collect", "gather", "convey", "coach", "advise"
     ],
     "Analyse": [
       "analyse", "analyze", "differentiate", "distinguish", "examine",
-      "attribute", "organise", "organize", "deconstruct", "propose",
-      "gather", "investigate", "categorise", "categorize", "compare"
+      "attribute", "organise", "organize", "deconstruct", "investigate"
     ],
     "Evaluate": [
       "evaluate", "assess", "critique", "justify", "judge", "prioritise",
       "prioritize", "defend", "recommend", "validate", "appraise",
-      "rank", "argue"
+      "rank", "rate", "argue"
     ],
     "Create": [
       "create", "design", "formulate", "construct", "develop", "devise",
-      "plan", "generate", "compose", "produce", "build", "assemble"
+      "plan", "generate", "compose", "produce", "build", "assemble",
+      "propose"
     ]
   },
   "ambiguous": [
